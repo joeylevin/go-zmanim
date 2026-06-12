@@ -144,47 +144,47 @@ parshaYearType return the type of year for parsha calculations. The algorithm fo
 [Luach Arba'ah Shearim]: http://hebrewbooks.org/pdfpager.aspx?req=14268&amp;st=&amp;pgnum=222 in the Tur Ohr Hachaim.
 */
 func (t *jewishCalendar) parshaYearType() int32 {
-	roshHashanaDayOfWeek := time.Weekday(t.jewishDate.JYear().JewishCalendarElapsedDays()+1) % 7 // plus one to the original Rosh Hashana of year 1 to get a week starting on Sunday
-
+	// Java Calendar weekday (Sunday=1 … Saturday=7), not Go time.Weekday (Sunday=0).
+	roshHashanaDayOfWeek := int32((t.jewishDate.JYear().JewishCalendarElapsedDays() + 1) % 7)
 	if roshHashanaDayOfWeek == 0 {
-		roshHashanaDayOfWeek = 7 // convert 0 to 7 for Shabbos for readability
+		roshHashanaDayOfWeek = 7
 	}
 
+	const (
+		calMonday   int32 = 2
+		calTuesday  int32 = 3
+		calThursday int32 = 5
+		calSaturday int32 = 7
+	)
+
 	if t.jewishDate.IsLeapJYear() {
-		switch roshHashanaDayOfWeek + 1 {
-		case time.Monday:
-			{
-				if t.jewishDate.IsKislevShort() { //BaCh
-					if t.IsInIsrael() {
-						return 14
-					}
-					return 6
+		switch roshHashanaDayOfWeek {
+		case calMonday:
+			if t.jewishDate.IsKislevShort() { //BaCh
+				if t.IsInIsrael() {
+					return 14
 				}
-				if t.jewishDate.IsCheshvanLong() { //BaSh
-					if t.IsInIsrael() {
-						return 15
-					}
-					return 7
-				}
+				return 6
 			}
-		case time.Tuesday: //Gak
-			{
+			if t.jewishDate.IsCheshvanLong() { //BaSh
 				if t.IsInIsrael() {
 					return 15
 				}
 				return 7
 			}
-		case time.Thursday:
-			{
-				if t.jewishDate.IsKislevShort() { //HaCh
-					return 8
-				}
-				if t.jewishDate.IsCheshvanLong() { //HaSh
-					return 9
-				}
+		case calTuesday: //Gak
+			if t.IsInIsrael() {
+				return 15
 			}
-
-		case time.Saturday:
+			return 7
+		case calThursday:
+			if t.jewishDate.IsKislevShort() { //HaCh
+				return 8
+			}
+			if t.jewishDate.IsCheshvanLong() { //HaSh
+				return 9
+			}
+		case calSaturday:
 			if t.jewishDate.IsKislevShort() { //ZaCh
 				return 10
 			}
@@ -197,7 +197,7 @@ func (t *jewishCalendar) parshaYearType() int32 {
 		}
 	} else { //not a leap year
 		switch roshHashanaDayOfWeek {
-		case time.Monday:
+		case calMonday:
 			if t.jewishDate.IsKislevShort() { //BaCh
 				return 0
 			}
@@ -207,35 +207,27 @@ func (t *jewishCalendar) parshaYearType() int32 {
 				}
 				return 1
 			}
-
-		case time.Tuesday: //GaK
-			{
+		case calTuesday: //GaK
+			if t.IsInIsrael() {
+				return 12
+			}
+			return 1
+		case calThursday:
+			if t.jewishDate.IsCheshvanLong() { //HaSh
+				return 3
+			}
+			if !t.jewishDate.IsKislevShort() { //Hak
 				if t.IsInIsrael() {
-					return 12
+					return 13
 				}
-				return 1
+				return 2
 			}
-		case time.Thursday:
-			{
-				if t.jewishDate.IsCheshvanLong() { //HaSh
-					return 3
-				}
-				if !t.jewishDate.IsKislevShort() { //Hak
-					if t.IsInIsrael() {
-						return 13
-					}
-					return 2
-				}
+		case calSaturday:
+			if t.jewishDate.IsKislevShort() { //ZaCh
+				return 4
 			}
-
-		case time.Saturday:
-			{
-				if t.jewishDate.IsKislevShort() { //ZaCh
-					return 4
-				}
-				if t.jewishDate.IsCheshvanLong() { //ZaSh
-					return 5
-				}
+			if t.jewishDate.IsCheshvanLong() { //ZaSh
+				return 5
 			}
 		}
 	}
